@@ -82,7 +82,8 @@ O `install.sh` agora **roda a migração do catálogo** (`scripts/migrar-catalog
 como passo próprio — corrige o P1 da Onda 7, em que em instalação limpa as
 tabelas `objects`/`uploads`/`saude` não eram criadas.
 
-Manuais: [`docs/instalacao.md`](docs/instalacao.md) (instalar),
+Manuais: [`docs/GUIA-INSTALACAO-ONLINE.md`](docs/GUIA-INSTALACAO-ONLINE.md) (**guia do zero ao lake, via internet** — comece por aqui),
+[`docs/instalacao.md`](docs/instalacao.md) (referência completa),
 [`docs/operacao.md`](docs/operacao.md) (operar),
 [`docs/release.md`](docs/release.md) (build bundle, GHCR, versionamento).
 

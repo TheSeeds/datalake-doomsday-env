@@ -30,7 +30,10 @@ secrets/
 # Dados do lake (nunca entram no git; vivem no Garage)
 raw/
 derived/
-backup/
+# NOTA: `docker/backup/` (o código da imagem do Job de backup) É fonte e vai para
+# o git — o que era ignorado aqui por causa do padrão `backup/`. Arrumado 2026-12-07.
+/lake/backup/
+backup/daily/
 
 # OS / editor
 .DS_Store

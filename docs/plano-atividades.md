@@ -4,9 +4,13 @@
 > Este documento é a **única** lista ordenada de trabalho. O que não está aqui,
 > não está planejado.
 >
-> **Status:** Ondas 0 a 4 e 6 concluídas. Onda 5 em andamento (5.1, 5.2, 5.3 e
-> 5.6 prontas; 5.4/5.5 abertas). Onda 7: bundle (4,1 GB) e `verify.sh` (12/12)
-> prontos; falta homologação em VM limpa sem rede, que é o critério de pronto.
+> **Status:** Ondas 0 a 7 concluídas. **Onda 7 fechada em 2026-11-25**: homologação
+> `verify.sh` 12/12 em VM `lake-homologacao` (Ubuntu 24.04) **sem rede**
+> (DNS externo bloqueado). Relatório:
+> [homologacao/onda7-tentativa4/RELATORIO.md](homologacao/onda7-tentativa4/RELATORIO.md).
+> Pendências pós-homologação (1 migração no install, 4 backup agendado) também
+> fechadas: `install.sh` passo 8/8 roda o Alembic; `postgresql-backup` agendado
+> `0 3 * * *`.
 > Vive no repositório `datalake-doomsday-env`. A arquitetura e as decisões
 > permanecem em `datalake-doomsday`.
 >
@@ -124,9 +128,9 @@ Onda 1  Núcleo de domínio puro (lakecore)       ✅ feito
 Onda 2  Schema do catálogo                      ✅ feito
 Onda 3  Cluster mínimo de pé                    ✅ feito
 Onda 4  Ingestão ponta a ponta  ← A PROVA       ✅ feito
-Onda 5  Conversar com os dados (chat)           🟢 5.1 e 5.3 feitas; 5.2/5.4/5.5 abertas
+Onda 5  Conversar com os dados (chat)           🟡 5.1-5.4 feitas (executor, export Parquet, chat-api, painel/chat); 5.5 (e2e Playwright) aberta
 Onda 6  Backup e restore provado                ✅ feito (backup consertado + restore provado)
-Onda 7  Bundle offline                          🟡 bundle+verify feitos; homologação VM pendente
+Onda 7  Bundle offline                          ✅ homologado 2026-11-25 (12/12 sem rede)
 ────────────────────────────────────────────────────────────
 Total                              ~9-11 sessões de trabalho
 ```
@@ -773,7 +777,9 @@ palavra não.
 
 - **A credencial read-only no banco não existe ainda.** É a defesa que não
   depende de mim estar certo; sem ela o executor protege só pelo parsing.
-- **5.2 a 5.5 não começaram:** export Parquet, `chat-api`, UI, e2e.
+- **5.2 e 5.4 fechadas (2026-12-28):** export Parquet em `src/lakecore/export/`,
+  e UI de chat no `painel.py`/`painel.html` (commit `ebc2d7d`). **Só 5.5 (e2e
+  Playwright) está aberta.**
 - **`SET LOCAL statement_timeout` não é verificado em SQLite** — o teste roda nele
   e o `except` engole. Precisa de um teste contra PostgreSQL real na 5.2.
 

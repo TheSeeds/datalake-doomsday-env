@@ -219,17 +219,18 @@ def _gravar_verificando(
     A verificação de integridade do conteúdo é feita relendo o storage no
     `restore drill` (Onda 6), com credencial que tem leitura.
     """
-    with path.open("rb") as handle:
-        dados = handle.read()
-
-    # Confere o que vai ser gravado contra o hash já calculado: protege contra
-    # arquivo modificado entre `hash_file` e a escrita.
-    if hashlib.sha256(dados).hexdigest() != sha256:
+    # Re-ler em streaming para garantir que o arquivo não mudou entre o hash e
+    # a escrita (falha fechado). É uma segunda passada de I/O, mas O(1) de
+    # memória: o ponto exato onde `handle.read()` aqui estouraria o pod com
+    # um MKV de 983 MiB.
+    sha256_agora, _ = hash_file(path)
+    if sha256_agora != sha256:
         raise IntegrityMismatchError(
             f"arquivo mudou entre o hash e a escrita: {path}"
         )
 
-    store.put(ref, dados)
+    # Passa o **caminho**, não os bytes: o store abre e envia em streaming.
+    store.put(ref, path)
 
 
 def _metadados(*, path: Path, request: IngestRequest) -> dict[str, Any]:

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 
 from lakecore.errors import DuplicateObjectError
 from lakecore.models import ObjectRef, Record
@@ -25,9 +26,11 @@ class FakeObjectStore:
     objetos: dict[tuple[str, str], bytes] = field(default_factory=dict)
     escritas: int = 0
 
-    def put(self, ref: ObjectRef, data: bytes) -> None:
+    def put(self, ref: ObjectRef, data: bytes | Path) -> None:
         self.escritas += 1
-        self.objetos[(ref.bucket, ref.key)] = data
+        self.objetos[(ref.bucket, ref.key)] = (
+            data if isinstance(data, bytes) else Path(data).read_bytes()
+        )
 
     def exists(self, bucket: str, key: str) -> bool:
         """Presença no fake.

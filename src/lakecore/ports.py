@@ -31,7 +31,15 @@ class ObjectStore(Protocol):
     credencial de leitura e para o `restore drill`), mas a ingestão não a usa.
     """
 
-    def put(self, ref: ObjectRef, data: bytes) -> None: ...
+    def put(self, ref: ObjectRef, data: bytes | Path) -> None:
+        """Grava o objeto.
+
+        Aceita `Path` (o caso de ingestão: o store abre e envia em streaming)
+        ou `bytes` (conteúdo pequeno já em memória, ex.: upload HTTP). Nunca
+        materializa um `Path` inteiro: um vídeo de 1 GiB em memória estoura o
+        limite do pod e derruba o lote inteiro com OOMKilled.
+        """
+        ...
 
 
 @runtime_checkable

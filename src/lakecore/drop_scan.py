@@ -98,7 +98,15 @@ def main() -> int:
             aceitos += 1
             log.info("ingerido: %s → %s", arquivo.name, resultado.record.key)
 
-        _arquivar(arquivo)
+        # `_arquivar` pode falhar (permissão, filesystem cheio). Não pode
+        # derrubar o lote: o arquivo fica no drop e a próxima varredura o
+        # reencontra como duplicado — seguro, porque a ingestão é idempotente.
+        try:
+            _arquivar(arquivo)
+        except OSError:
+            log.warning(
+                "não consegui arquivar %s; ele será reprocessado", arquivo.name
+            )
 
     log.info(
         "resumo: total=%d aceitos=%d duplicados=%d falhas=%d",

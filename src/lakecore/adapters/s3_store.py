@@ -16,6 +16,7 @@ Duas decisões que vêm do ADR-011:
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 import boto3
@@ -46,19 +47,32 @@ class S3ObjectStore:
             region_name=region,
         )
 
-    def put(self, ref: ObjectRef, data: bytes) -> None:
-        self._client.put_object(
-            Bucket=ref.bucket,
-            Key=ref.key,
-            Body=data,
-            ContentType=ref.content_type,
-            # Metadados no próprio objeto: sobrevivem a uma perda do catálogo.
-            # O catálogo é reconstruível a partir do storage; o contrário não.
-            Metadata={
-                "sha256": ref.sha256,
-                "tamanho": str(ref.size),
-            },
-        )
+    def put(self, ref: ObjectRef, data: bytes | Path) -> None:
+        """Grava o objeto.
+
+        Com `Path`, envia **em streaming** (boto3 abre o arquivo e faz upload
+        por partes): um MKV de 983 MiB nunca inteiro na memória do pod.
+        `bytes` (upload HTTP) vai direto, como antes.
+        """
+        corpo: Any = data
+        if not isinstance(data, bytes):
+            corpo = open(data, "rb")
+        try:
+            self._client.put_object(
+                Bucket=ref.bucket,
+                Key=ref.key,
+                Body=corpo,
+                ContentType=ref.content_type,
+                # Metadados no próprio objeto: sobrevivem a uma perda do catálogo.
+                # O catálogo é reconstruível a partir do storage; o contrário não.
+                Metadata={
+                    "sha256": ref.sha256,
+                    "tamanho": str(ref.size),
+                },
+            )
+        finally:
+            if not isinstance(data, bytes):
+                corpo.close()
         log.info("objeto gravado", extra={"bucket": ref.bucket, "key": ref.key})
 
     def exists(self, bucket: str, key: str) -> bool:

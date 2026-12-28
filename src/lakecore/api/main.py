@@ -21,11 +21,12 @@ import logging
 import os
 from datetime import UTC, datetime
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from lakecore.adapters.s3_store import config_extra, from_env
+from lakecore.api.painel import router as painel_router
 from lakecore.db.catalog import SqlCatalog
 from lakecore.db.models import Base
 from lakecore.fakes import FixedClock
@@ -43,6 +44,9 @@ log = logging.getLogger(__name__)
 TAMANHO_MAXIMO_UPLOAD = 64 * 1024 * 1024
 
 app = FastAPI(title="lakecore ingest-api", version="0.1.0")
+
+#: Endpoints do painel (stats, objects, chat) e da página do dashboard.
+app.include_router(painel_router)
 
 _state: dict[str, object] = {}
 
@@ -74,6 +78,8 @@ def _montar() -> None:
 
     engine = create_engine(url, future=True, pool_pre_ping=True)
     _state["engine"] = engine
+    # exposto também em app.state para o módulo do painel (stats/objects/chat)
+    app.state.engine = engine
     _state["catalog"] = SqlCatalog(sessionmaker(bind=engine, expire_on_commit=False))
     _state["store"] = from_env(dict(os.environ))
     _state["clock"] = ClockSistema()
@@ -90,6 +96,8 @@ def shutdown() -> None:
     engine = _state.get("engine")
     if engine is not None:
         engine.dispose()  # type: ignore[attr-defined]
+    if hasattr(app.state, "engine"):
+        del app.state.engine
 
 
 @app.get("/health")
@@ -245,3 +253,16 @@ def _serializar(registro: Record) -> dict[str, object]:
         "coletado_em": registro.coletado_em.isoformat(),
         "metadados": registro.metadados,
     }
+
+
+# ------------------------------------------------------------------ dashboard
+@app.get("/", response_class=None)
+def dashboard(request: Request):
+    """Serve a página única do painel (1 arquivo, sem build, sem CDN)."""
+    from fastapi.responses import HTMLResponse
+
+    html_path = os.path.join(os.path.dirname(__file__), "painel.html")
+    if not os.path.exists(html_path):
+        raise HTTPException(status_code=404, detail="painel.html ausente")
+    with open(html_path, encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())

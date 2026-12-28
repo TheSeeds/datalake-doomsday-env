@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>datalake-doomsday — painel</title>
+<meta name="description" content="Painel do datalake-doomsday: estado do acervo, ingestão e chat com os dados.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root{
+    --bg:#0b0e14; --bg-soft:#121722; --bg-card:#161d2b; --bg-code:#0d1220;
+    --fg:#e6edf7; --fg-dim:#9aa8bd; --fg-faint:#6b7a92;
+    --line:#243044; --line-soft:#1b2434;
+    --accent:#4ade80; --blue:#60a5fa; --amber:#fbbf24; --red:#f87171; --violet:#a78bfa;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#fff; --bg-soft:#f6f8fa; --bg-card:#fff; --bg-code:#f6f8fa;
+      --fg:#111827; --fg-dim:#4b5563; --fg-faint:#6b7280;
+      --line:#d8dee9; --line-soft:#e8edf3;
+      --accent:#15803d; --blue:#1d4ed8; --amber:#a16207; --red:#b91c1c; --violet:#6d28d9;
+      --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+  code,pre,.mono{font-family:var(--mono);font-size:.85em}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+
+  nav.top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+  nav.top .wrap{display:flex;align-items:center;gap:16px;min-height:52px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--fg)}
+  .brand .mark{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--blue));color:#06101a;font-family:var(--mono);font-size:11px;font-weight:700}
+  .navlinks{display:flex;gap:2px;margin-left:auto}
+  .navlinks a{font-size:.8rem;color:var(--fg-dim);padding:5px 8px;border-radius:6px;white-space:nowrap}
+  .navlinks a:hover{background:var(--bg-soft);color:var(--fg);text-decoration:none}
+  .navlinks a.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+  header.hero{padding:44px 0 34px;background:linear-gradient(180deg,var(--bg),var(--bg-soft));border-bottom:1px solid var(--line)}
+  h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--fg-faint);font-weight:400}
+  .lede{color:var(--fg-dim);margin:0 0 20px;max-width:78ch}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:var(--bg-card);border:1px solid var(--line);border-radius:11px;padding:13px 16px;box-shadow:var(--shadow)}
+  .stat .num{font-family:var(--mono);font-size:1.35rem;font-weight:600;color:var(--accent);line-height:1.1}
+  .stat .lbl{font-size:.68rem;color:var(--fg-faint);text-transform:uppercase;letter-spacing:.08em;margin-top:5px}
+
+  section{padding:44px 0;border-top:1px solid var(--line-soft);scroll-margin-top:56px}
+  h2{font-size:1.35rem;margin:0 0 6px;letter-spacing:-.01em}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:.8rem;margin-right:10px;opacity:.85}
+  .sec-sub{color:var(--fg-dim);margin:0 0 22px;max-width:84ch;font-size:.92rem}
+
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+
+  .card{background:var(--bg-card);border:1px solid var(--line);border-radius:13px;padding:18px 20px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 10px;font-size:.95rem}
+  .card .tagline{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-faint);margin-bottom:8px;display:block}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--bg-card)}
+  table{border-collapse:collapse;width:100%;font-size:.87rem;min-width:480px}
+  th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  th{background:var(--bg-soft);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-faint);font-weight:600;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:color-mix(in srgb,var(--blue) 4%,transparent)}
+  td code{font-size:.8rem}
+  td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+
+  .barra{position:relative;height:7px;background:var(--line-soft);border-radius:4px;overflow:hidden;min-width:70px}
+  .barra i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:4px}
+
+  .b{display:inline-block;font-family:var(--mono);font-size:.66rem;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.04em;white-space:nowrap}
+  .b-ok{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+  .b-warn{background:color-mix(in srgb,var(--amber) 12%,transparent);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 30%,transparent)}
+  .b-err{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
+
+  input[type=text],textarea{background:var(--bg-soft);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-family:var(--sans);font-size:.9rem;width:100%}
+  input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#06210f;font-weight:600;font-size:.87rem;cursor:pointer;transition:.15s}
+  .btn:hover{filter:brightness(1.08)} .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* ---- chat ---- */
+  #chat-hist{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 0}
+  .msg{padding:10px 14px;border-radius:11px;font-size:.9rem;line-height:1.55;max-width:92%}
+  .msg.user{align-self:flex-end;background:color-mix(in srgb,var(--blue) 15%,var(--bg-card));border:1px solid color-mix(in srgb,var(--blue) 30%,var(--line))}
+  .msg.bot{align-self:flex-start;background:var(--bg-card);border:1px solid var(--line)}
+  .msg .sql{display:block;font-family:var(--mono);font-size:.78rem;background:var(--bg-code);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin-top:9px;color:var(--violet);white-space:pre-wrap;overflow-x:auto;max-width:100%}
+  .msg .erro{display:block;font-family:var(--mono);font-size:.78rem;color:var(--red);margin-top:7px}
+  .msg.vazio{color:var(--fg-faint);font-style:italic}
+
+  #chat-input{display:flex;gap:8px;margin-top:14px}
+  #chat-input input{flex:1}
+  #chat-estado{font-size:.75rem;color:var(--fg-faint);margin-top:7px;min-height:1.2em}
+  #chat-estado.err{color:var(--red)}
+
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .filtros input{max-width:260px}
+  .pagin{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.82rem;color:var(--fg-dim)}
+  .pagin button{background:var(--bg-card);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:5px 13px;cursor:pointer;font-size:.82rem}
+  .pagin button:hover{border-color:var(--fg-faint)}
+  .pagin button:disabled{opacity:.4;cursor:not-allowed}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;background:var(--bg-soft);color:var(--fg-dim);font-size:.85rem}
+  footer .muted{color:var(--fg-faint);font-size:.78rem}
+  .vazio-tabela{padding:20px;text-align:center;color:var(--fg-faint);font-size:.87rem}
+
+  @media (max-width:700px){
+    table{min-width:0;font-size:.8rem}
+    th,td{padding:7px 9px}
+    .msg{max-width:100%}
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark">dl</span>datalake-doomsday</a>
+    <div class="navlinks">
+      <a href="#estado">Estado</a>
+      <a href="#acervo">Acervo</a>
+      <a href="#ingestao">Ingestão</a>
+      <a href="#chat">Chat</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1>Estado do <span class="sub">lake</span></h1>
+    <p class="lede">Painel do acervo: o que tem, de onde veio e o que está acontecendo. O chat
+    conversa com os dados — o modelo gera SQL, o executor read-only roda, e a consulta fica à vista.</p>
+    <div class="stats" id="cards">
+      <div class="stat"><div class="num" id="c-total">…</div><div class="lbl">objetos</div></div>
+      <div class="stat"><div class="num" id="c-bytes">…</div><div class="lbl">no catálogo</div></div>
+      <div class="stat"><div class="num" id="c-origens">…</div><div class="lbl">origens</div></div>
+      <div class="stat"><div class="num" id="c-status">…</div><div class="lbl">status ok</div></div>
+      <div class="stat"><div class="num" id="c-lotes">…</div><div class="lbl">lotes recentes</div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- 1 ESTADO -->
+<section id="estado">
+  <div class="wrap">
+    <h2><span class="n">01</span>Estado do acervo</h2>
+    <p class="sec-sub">Agregações lidas do catálogo em tempo real. Nada é cacheado — o painel é
+    uma janela no banco, não uma fonte paralela.</p>
+    <div class="grid g2">
+      <div class="card">
+        <span class="tagline">por origem</span>
+        <h3>De onde veio o dado</h3>
+        <div class="tw"><table id="t-origem">
+          <thead><tr><th>Origem</th><th>Objetos</th><th>Tamanho</th></tr></thead>
+          <tbody><tr><td colspan="3" class="vazio-tabela">carregando…</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <span class="tagline">por tipo</span>
+        <h3>Que natureza de arquivo</h3>
+        <div class="tw"><table id="t-tipo">
+          <thead><tr><th>Tipo</th><th>Objetos</th><th>%</th></tr></thead>
+          <tbody><tr><td colspan="3" class="vazio-tabela">carregando…</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <span class="tagline">por dia</span>
+        <h3>Ingestão recente</h3>
+        <div class="tw"><table id="t-dia">
+          <thead><tr><th>Dia</th><th>Objetos</th><th></th></tr></thead>
+          <tbody><tr><td colspan="3" class="vazio-tabela">carregando…</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <span class="tagline">status</span>
+        <h3>Saúde dos objetos</h3>
+        <div class="tw"><table id="t-status">
+          <thead><tr><th>Status</th><th>Objetos</th></tr></thead>
+          <tbody><tr><td colspan="2" class="vazio-tabela">carregando…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 ACERVO -->
+<section id="acervo">
+  <div class="wrap">
+    <h2><span class="n">02</span>Acervo</h2>
+    <p class="sec-sub">Navegação do catálogo: busca, filtro por origem e paginação. Cada linha é
+    um objeto imutável endereçado por sha256.</p>
+    <div class="filtros">
+      <input type="text" id="f-busca" placeholder="buscar em origem, tipo ou content-type…">
+      <select id="f-origem"><option value="">todas as origens</option></select>
+      <select id="f-tipo"><option value="">todos os tipos</option></select>
+      <span class="mono" id="f-contagem" style="color:var(--fg-faint);font-size:.82rem"></span>
+    </div>
+    <div class="tw"><table id="t-objetos">
+      <thead><tr><th>sha256</th><th>origem</th><th>tipo</th><th>tamanho</th><th>status</th><th>coletado</th></tr></thead>
+      <tbody><tr><td colspan="6" class="vazio-tabela">carregando…</td></tr></tbody>
+    </table></div>
+    <div class="pagin">
+      <button id="p-ant" disabled>← anterior</button>
+      <span id="p-info"></span>
+      <button id="p-prox" disabled>próxima →</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3 INGESTÃO -->
+<section id="ingestao">
+  <div class="wrap">
+    <h2><span class="n">03</span>Ingestão</h2>
+    <p class="sec-sub">Últimos lotes: o que entrou, o que era duplicado e o que falhou.</p>
+    <div class="tw"><table id="t-lotes">
+      <thead><tr><th>Origem</th><th>Total</th><th>Aceitos</th><th>Duplicados</th><th>Falhas</th><th>Quando</th></tr></thead>
+      <tbody><tr><td colspan="6" class="vazio-tabela">carregando…</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- 4 CHAT -->
+<section id="chat">
+  <div class="wrap">
+    <h2><span class="n">04</span>Chat com os dados</h2>
+    <p class="sec-sub">Pergunte em português. O modelo gera um <code>SELECT</code>, o executor
+    read-only (allowlist + statement único + LIMIT + timeout) roda, e a consulta executada aparece
+    na resposta — a mesma defesa da Onda 5, agora na tela.</p>
+    <div class="card">
+      <div id="chat-hist">
+        <div class="msg vazio">exemplos: “quantos objetos por origem eu tenho?” · “o que foi ingerido hoje?” · “maior objeto do acervo”</div>
+      </div>
+      <div id="chat-input">
+        <input type="text" id="chat-txt" placeholder="pergunte sobre o acervo…" autocomplete="off">
+        <button class="btn" id="chat-env">Enviar</button>
+      </div>
+      <div id="chat-estado"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>datalake-doomsday</strong> — preservar antes de processar · arquivo original imutável
+    por sha256 · derivadas são reconstruíveis</p>
+    <p class="muted">Painel autocontido: um arquivo, sem build, sem CDN. Dados lidos direto do
+    catálogo via <code>/stats</code>, <code>/objects</code> e <code>/chat</code>.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function fmtBytes(n){
+    if(n == null) return "—";
+    const u = ["B","KB","MB","GB","TB"]; let i = 0;
+    n = Number(n);
+    while(n >= 1024 && i < u.length-1){ n /= 1024; i++; }
+    return (i === 0 ? n : n.toFixed(1)) + " " + u[i];
+  }
+  function fmtNum(n){ return Number(n).toLocaleString("pt-BR"); }
+
+  async function api(path, opts){
+    const r = await fetch(path, opts);
+    if(!r.ok){
+      let d = "";
+      try { d = (await r.json()).detail || ""; } catch(e){}
+      throw new Error(d || (path + " → " + r.status));
+    }
+    return r.json();
+  }
+
+  // ------------------------------------------------------------ /stats
+  async function carregarStats(){
+    try{
+      const s = await api("/stats");
+      $("#c-total").textContent  = fmtNum(s.total);
+      $("#c-bytes").textContent  = fmtBytes(s.bytes);
+      $("#c-origens").textContent = fmtNum((s.por_origem||[]).length);
+      const ok = (s.por_status||[]).filter(r => r[0] === "ok" || r[0] === "catalogado" || r[0] === "ativo");
+      const okN = ok.length ? ok[0][1] : (s.por_status||[]).reduce((a,r)=>a+r[1],0);
+      $("#c-status").textContent = fmtNum(okN);
+      $("#c-lotes").textContent   = fmtNum((s.lotes||[]).length);
+
+      // origens
+      $("#t-origem tbody").innerHTML = (s.por_origem||[]).map(r =>
+        `<tr><td><code>${esc(r[0])}</code></td><td class="num">${fmtNum(r[1])}</td><td class="num">${fmtBytes(r[2])}</td></tr>`
+      ).join("") || `<tr><td colspan="3" class="vazio-tabela">vazio</td></tr>`;
+
+      // tipos (com barra %)
+      const tipos = s.por_tipo||[]; const maxT = tipos.length ? tipos[0][1] : 1;
+      $("#t-tipo tbody").innerHTML = tipos.map(r =>
+        `<tr><td><code>${esc(r[0])}</code></td><td class="num">${fmtNum(r[1])}</td>` +
+        `<td><div class="barra"><i style="width:${Math.max(3, Math.round(r[1]/maxT*100))}%"></i></div></td></tr>`
+      ).join("") || `<tr><td colspan="3" class="vazio-tabela">vazio</td></tr>`;
+
+      // dias
+      const dias = s.por_dia||[]; const maxD = dias.length ? dias[0][1] : 1;
+      $("#t-dia tbody").innerHTML = dias.map(r =>
+        `<tr><td>${esc(r[0])}</td><td class="num">${fmtNum(r[1])}</td>` +
+        `<td><div class="barra"><i style="width:${Math.max(3, Math.round(r[1]/maxD*100))}%"></i></div></td></tr>`
+      ).join("") || `<tr><td colspan="3" class="vazio-tabela">vazio</td></tr>`;
+
+      // status
+      $("#t-status tbody").innerHTML = (s.por_status||[]).map(r => {
+        const cls = /ok|catalog|ativo|pronto|sucesso/i.test(String(r[0])) ? "b-ok" : (/err|falh|pend/i.test(String(r[0])) ? "b-err" : "b-warn");
+        return `<tr><td><span class="b ${cls}">${esc(r[0])}</span></td><td class="num">${fmtNum(r[1])}</td></tr>`;
+      }).join("") || `<tr><td colspan="2" class="vazio-tabela">vazio</td></tr>`;
+
+      // lotes
+      $("#t-lotes tbody").innerHTML = (s.lotes||[]).map(r =>
+        `<tr><td><code>${esc(r[0])}</code></td><td class="num">${fmtNum(r[1])}</td><td class="num">${fmtNum(r[2])}</td>` +
+        `<td class="num">${fmtNum(r[3])}</td><td class="num">${fmtNum(r[4])}</td><td>${esc(String(r[5]||"").replace("T"," ").slice(0,19))}</td></tr>`
+      ).join("") || `<tr><td colspan="6" class="vazio-tabela">nenhum lote ainda</td></tr>`;
+
+      // popular filtros (se ainda vazios)
+      preencherFiltro("#f-origem", (s.por_origem||[]).map(r=>r[0]));
+      preencherFiltro("#f-tipo",   (s.por_tipo||[]).map(r=>r[0]));
+    }catch(e){
+      console.error("stats:", e);
+      $("#c-total").textContent = "?";
+    }
+  }
+
+  function preencherFiltro(sel, vals){
+    const el = $(sel); if(!el || el.options.length > 1) return;
+    vals.filter(Boolean).sort().forEach(v => {
+      const o = document.createElement("option"); o.value = v; o.textContent = v; el.appendChild(o);
+    });
+  }
+
+  // ------------------------------------------------------------ /objects
+  let offset = 0; const LIM = 50;
+  async function carregarObjetos(){
+    const busca = $("#f-busca").value.trim();
+    const origem = $("#f-origem").value;
+    const tipo = $("#f-tipo").value;
+    const q = new URLSearchParams({offset: String(offset), limite: String(LIM)});
+    if(busca) q.set("busca", busca);
+    if(origem) q.set("origem", origem);
+    if(tipo) q.set("tipo", tipo);
+    try{
+      const d = await api("/objects?" + q.toString());
+      $("#t-objetos tbody").innerHTML = (d.objetos||[]).map(o => {
+        const sha = esc(o.sha256.slice(0,16)) + "…";
+        const cls = /ok|catalog|ativo|sucesso/i.test(String(o.status)) ? "b-ok" : (/err|falh|pend/i.test(String(o.status)) ? "b-err" : "b-warn");
+        const quando = String(o.coletado_em||"").replace("T"," ").slice(0,16);
+        return `<tr><td><code title="${esc(o.sha256)}">${sha}</code></td><td><code>${esc(o.origem)}</code></td>` +
+               `<td>${esc(o.tipo)}</td><td class="num">${fmtBytes(o.size)}</td>` +
+               `<td><span class="b ${cls}">${esc(o.status)}</span></td><td>${esc(quando)}</td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="vazio-tabela">nenhum objeto com esse filtro</td></tr>`;
+      const fim = Math.min(offset + LIM, d.total);
+      $("#f-contagem").textContent = `${fmtNum(offset+1)}–${fmtNum(fim)} de ${fmtNum(d.total)}`;
+      $("#p-info").textContent = `página ${Math.floor(offset/LIM)+1} / ${Math.max(1,Math.ceil(d.total/LIM))}`;
+      $("#p-ant").disabled = offset === 0;
+      $("#p-prox").disabled = offset + LIM >= d.total;
+    }catch(e){
+      $("#t-objetos tbody").innerHTML = `<tr><td colspan="6" class="vazio-tabela">erro: ${esc(e.message)}</td></tr>`;
+    }
+  }
+
+  $("#f-busca").addEventListener("keydown", e => { if(e.key === "Enter"){ offset = 0; carregarObjetos(); }});
+  let deb; $("#f-busca").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(()=>{offset=0; carregarObjetos();}, 350); });
+  $("#f-origem").addEventListener("change", () => { offset = 0; carregarObjetos(); });
+  $("#f-tipo").addEventListener("change", () => { offset = 0; carregarObjetos(); });
+  $("#p-ant").addEventListener("click", () => { offset = Math.max(0, offset - LIM); carregarObjetos(); });
+  $("#p-prox").addEventListener("click", () => { offset += LIM; carregarObjetos(); });
+
+  // ------------------------------------------------------------ /chat
+  const hist = [];
+  function addMsg(role, html){
+    const el = document.createElement("div");
+    el.className = "msg " + role;
+    el.innerHTML = html;
+    $("#chat-hist").appendChild(el);
+    el.scrollIntoView({behavior:"smooth", block:"end"});
+    return el;
+  }
+
+  async function enviarChat(){
+    const txt = $("#chat-txt").value.trim();
+    if(!txt) return;
+    $("#chat-txt").value = "";
+    addMsg("user", esc(txt));
+    hist.push({role:"user", content:txt});
+    const estado = $("#chat-estado");
+    estado.className = ""; estado.textContent = "consultando o catálogo…";
+    $("#chat-env").disabled = true;
+    try{
+      const d = await api("/chat", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({mensagem: txt, historico: hist.slice(0,-1)})
+      });
+      let html = "";
+      if(d.erro){
+        html = `<span class="erro">✗ ${esc(d.erro)}</span>` + (d.sql ? `<code class="sql">${esc(d.sql)}</code>` : "");
+      }else{
+        html = esc(d.resposta || "").replace(/\n/g,"<br>") + (d.sql ? `<code class="sql">${esc(d.sql)}</code>` : "");
+        hist.push({role:"assistant", content: d.resposta || ""});
+      }
+      addMsg("bot", html || `<span class="vazio">(resposta vazia)</span>`);
+      estado.textContent = "";
+    }catch(e){
+      addMsg("bot", `<span class="erro">✗ ${esc(e.message)}</span>`);
+      estado.className = "err"; estado.textContent = esc(e.message);
+    }finally{
+      $("#chat-env").disabled = false;
+      $("#chat-txt").focus();
+    }
+  }
+  $("#chat-env").addEventListener("click", enviarChat);
+  $("#chat-txt").addEventListener("keydown", e => { if(e.key === "Enter") enviarChat(); });
+
+  // ------------------------------------------------------------ nav spy
+  const links = [...document.querySelectorAll(".navlinks a")];
+  const alvos = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  if("IntersectionObserver" in window && alvos.length){
+    let atual = null;
+    const obs = new IntersectionObserver(es => {
+      es.forEach(e => { if(!e.isIntersecting) return;
+        if(atual === e.target) return; atual = e.target;
+        links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+      });
+    }, {rootMargin:"-45% 0px -50% 0px", threshold:0});
+    alvos.forEach(t => obs.observe(t));
+  }
+
+  // ------------------------------------------------------------ início
+  carregarStats();
+  carregarObjetos();
+  setInterval(carregarStats, 60000);  // frescor: 1 min, sem WebSocket a mais
+})();
+</script>
+</body>
+</html>

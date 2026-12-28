@@ -95,11 +95,16 @@ else
   # A prova de armazenamento já existe como Job no chart, e o `cluster-verify.sh`
   # lê os blocos em disco. Aqui basta conferir que o disco do Garage cresceu com
   # o acervo — é o sinal mais próximo do que o usuário quer saber.
-  TAMANHO="$(du -sh /var/lib/garage/data 2>/dev/null | cut -f1 || echo '?')"
+  # O hostPath do data vem do valor do chart (pode ser disco externo, ex.:
+  # /srv/lake/garage-data — ADR-018/020). Lê do DaemonSet vivo; fallback no
+  # caminho antigo se o kubectl não responder.
+  GARAGE_DATA="$(kc -n "${NS}" get ds garage -o jsonpath='{range .spec.template.spec.volumes[?(@.name=="data")]}{.hostPath.path}{end}' 2>/dev/null || true)"
+  [[ -z "${GARAGE_DATA}" ]] && GARAGE_DATA="/var/lib/garage/data"
+  TAMANHO="$(du -sh "${GARAGE_DATA}" 2>/dev/null | cut -f1 || echo '?')"
   if [[ "${TAMANHO}" != "?" && "${TAMANHO}" != "0" ]]; then
-    ok "Garage tem ${TAMANHO} em /var/lib/garage/data"
+    ok "Garage tem ${TAMANHO} em ${GARAGE_DATA}"
   else
-    falha "não consegui medir /var/lib/garage/data"
+    falha "não consegui medir ${GARAGE_DATA}"
   fi
 fi
 

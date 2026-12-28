@@ -129,14 +129,21 @@ fi
 
 echo
 echo "== dados do Garage em disco =="
-if [[ -d /var/lib/garage/data ]]; then
-  blocos="$(find /var/lib/garage/data -type f ! -name garage-marker 2>/dev/null | wc -l)"
-  tamanho="$(du -sh /var/lib/garage/data 2>/dev/null | cut -f1)"
+# O hostPath do data vem do valor do chart (pode apontar para disco externo,
+# ex.: /srv/lake/raw — ver ADR-018/020). Lê do DaemonSet vivo; fallback no
+# caminho antigo se o kubectl não responder.
+GARAGE_DATA="$(kc -n "${NAMESPACE}" get ds garage -o jsonpath='{range .spec.template.spec.volumes[?(@.name=="data")]}{.hostPath.path}{end}' 2>/dev/null || true)"
+[[ -z "${GARAGE_DATA}" ]] && GARAGE_DATA="/var/lib/garage/data"
+if [[ -d "${GARAGE_DATA}" ]]; then
+  blocos="$(find "${GARAGE_DATA}" -type f ! -name garage-marker 2>/dev/null | wc -l)"
+  tamanho="$(du -sh "${GARAGE_DATA}" 2>/dev/null | cut -f1)"
   if (( blocos > 0 )); then
-    ok "${blocos} bloco(s) de objeto, ${tamanho} em /var/lib/garage/data"
+    ok "${blocos} bloco(s) de objeto, ${tamanho} em ${GARAGE_DATA}"
   else
-    aviso "sem blocos ainda — objetos <1MiB ficam inlinados no LMDB (meta), não em data/"
+    aviso "sem blocos ainda em ${GARAGE_DATA} — objetos <1MiB ficam inlinados no LMDB (meta), não em data/"
   fi
+else
+  aviso "hostPath do Garage não acessível no host: ${GARAGE_DATA}"
 fi
 
 echo

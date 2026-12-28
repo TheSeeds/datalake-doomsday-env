@@ -128,7 +128,7 @@ Onda 1  Núcleo de domínio puro (lakecore)       ✅ feito
 Onda 2  Schema do catálogo                      ✅ feito
 Onda 3  Cluster mínimo de pé                    ✅ feito
 Onda 4  Ingestão ponta a ponta  ← A PROVA       ✅ feito
-Onda 5  Conversar com os dados (chat)           🟡 5.1-5.4 feitas (executor, export Parquet, chat-api, painel/chat); 5.5 (e2e Playwright) aberta
+Onda 5  Conversar com os dados (chat)           ✅ 5.1-5.5 fechadas (executor, Parquet, MCP, painel/chat, e2e Playwright)
 Onda 6  Backup e restore provado                ✅ feito (backup consertado + restore provado)
 Onda 7  Bundle offline                          ✅ homologado 2026-11-25 (12/12 sem rede)
 ────────────────────────────────────────────────────────────
@@ -778,8 +778,10 @@ palavra não.
 - **A credencial read-only no banco não existe ainda.** É a defesa que não
   depende de mim estar certo; sem ela o executor protege só pelo parsing.
 - **5.2 e 5.4 fechadas (2026-12-28):** export Parquet em `src/lakecore/export/`,
-  e UI de chat no `painel.py`/`painel.html` (commit `ebc2d7d`). **Só 5.5 (e2e
-  Playwright) está aberta.**
+  e UI de chat no `painel.py`/`painel.html` (commit `ebc2d7d`).
+- **5.5 fechada (2026-12-28):** e2e Playwright em `tests/e2e/` — pergunta →
+  resposta → SQL visível + caminho de erro. `make e2e` verde; job `e2e` no CI
+  (sem ele o `importorskip` pularia em silêncio). **ONDA 5 FECHADA.**
 - **`SET LOCAL statement_timeout` não é verificado em SQLite** — o teste roda nele
   e o `except` engole. Precisa de um teste contra PostgreSQL real na 5.2.
 

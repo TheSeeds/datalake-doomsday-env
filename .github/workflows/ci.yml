@@ -76,6 +76,31 @@ jobs:
           PYTHONPATH=src .venv/bin/alembic downgrade base
           PYTHONPATH=src .venv/bin/alembic upgrade head
 
+  # Guardrail da Onda 5.5: o fluxo de conversa no navegador, a cada PR.
+  # Sem este job o e2e seria `importorskip` e pularia em silêncio no CI.
+  e2e:
+    name: e2e (Playwright, painel + chat)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-e2e-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements*.txt') }}
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
+
+      - name: e2e verde (pergunta -> resposta -> SQL visível)
+        run: make e2e
+
   chart:
     name: Helm lint
     runs-on: ubuntu-latest

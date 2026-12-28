@@ -82,8 +82,10 @@ def stats(request: Request) -> dict[str, Any]:
             "select tipo, count(*) from objects group by tipo order by 2 desc limit 15"
         ),
         "por_dia": (
-            "select coalesce(to_char(coletado_em, 'YYYY-MM-DD'), 'sem data') as dia, "
-            "count(*) from objects group by 1 order by 1 desc limit 14"
+            # Sem `to_char`: é PostgreSQL-only e o e2e roda em SQLite. Agrupa
+            # no banco e formata em Python — mesma forma de saída, dois dialetos.
+            "select coletado_em, count(*) from objects group by 1 "
+            "order by 1 desc limit 14"
         ),
         "lotes": (
             "select origem, total, aceitos, duplicados, falhas, iniciado_em "
@@ -100,7 +102,20 @@ def stats(request: Request) -> dict[str, Any]:
     # planos para os cards
     saida["total"] = saida["total"][0][0] if saida["total"] else 0
     saida["bytes"] = saida["bytes"][0][0] if saida["bytes"] else 0
+    # `por_dia` vem com o datetime cru (portável); a tela quer 'YYYY-MM-DD'.
+    saida["por_dia"] = [
+        [_dia_bruta(linha[0]), linha[1]] for linha in saida["por_dia"]
+    ]
     return saida
+
+
+def _dia_bruta(valor: Any) -> str:
+    """Data agrupada → 'YYYY-MM-DD', aceitando datetime e o texto do SQLite."""
+    if valor is None:
+        return "sem data"
+    if hasattr(valor, "strftime"):
+        return valor.strftime("%Y-%m-%d")
+    return str(valor)[:10]
 
 
 def _limpar(v: Any) -> Any:

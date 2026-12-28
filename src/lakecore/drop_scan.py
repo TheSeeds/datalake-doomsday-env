@@ -40,6 +40,22 @@ ARQUIVAR = os.environ.get("DROP_ARQUIVAR", "true").lower() == "true"
 ORIGEM_PADRAO = os.environ.get("DROP_ORIGEM", "drop")
 
 
+def listar_para_processar(drop_dir: Path) -> list[Path]:
+    """Arquivos pendentes no `drop/`, em ordem, sem os já arquivados.
+
+    `_arquivado/` fica de fora: são os que já passaram por aqui. Sem este
+    filtro o CronJob re-hashearia 5,7 G de vídeo a cada 5 min para concluir
+    "duplicado" — e o `shutil.move` tentaria mover um arquivo para cima de si.
+    """
+    if not drop_dir.is_dir():
+        return []
+    return [
+        p
+        for p in sorted(drop_dir.rglob("*"))
+        if p.is_file() and "_arquivado" not in p.relative_to(drop_dir).parts
+    ]
+
+
 def main() -> int:
     logging.basicConfig(
         level=logging.INFO,
@@ -57,7 +73,7 @@ def main() -> int:
             log.error("não consegui criar %s: %s", DROP_DIR, exc)
             return 2
 
-    arquivos = [p for p in sorted(DROP_DIR.rglob("*")) if p.is_file()]
+    arquivos = listar_para_processar(DROP_DIR)
     if not arquivos:
         log.info("drop vazio: %s (nada a fazer)", DROP_DIR)
         return 0

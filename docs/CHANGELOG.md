@@ -3,6 +3,28 @@
 As releases seguem Semantic Versioning (ver [`docs/release.md`](release.md)).
 O formato é [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Unreleased]
+
+### Adicionado
+
+- **Onda 5.5 concluída: e2e Playwright.** `tests/e2e/` cobre pergunta →
+  resposta → SQL visível e o caminho de erro, contra a API real (SQLite +
+  OpenRouter simulado). `make e2e` no Makefile e job `e2e` no CI — sem o job o
+  `importorskip` pularia em silêncio. **Onda 5 fechada.**
+- **`drop_scan` com filtro de `_arquivado/`** (`listar_para_processar` + 5
+  testes): sem o filtro o CronJob re-hashearia 5,7 G de vídeo a cada 5 min.
+
+### Corrigido
+
+- **OOMKilled no lote do `drop/` (2026-12-28).** `_gravar_verificando` lia o
+  arquivo inteiro: um MKV de 983 MiB estourava o limite de 512 Mi do pod.
+  `ObjectStore.put` agora aceita `Path` e o S3 envia em streaming; a
+  verificação de integridade virou re-ler em streaming (memória O(1)).
+- **`_arquivar` fora do try.** `PermissionError` em `_arquivado/` derrubava o
+  lote inteiro; agora é log e reprocessamento (idempotência cuida disso).
+- **`/stats` usava `to_char`** (PostgreSQL-only): agrupa no banco e formata
+  em Python — mesmo formato em SQLite e PostgreSQL.
+
 ## [1.1.0] — 2026-12-28
 
 Release de fechamento das Ondas 6 e 7 no cluster real (`zoio`), com o raw em

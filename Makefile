@@ -8,7 +8,7 @@ VENV := .venv
 VENV_PY := $(VENV)/bin/python
 
 # Alvos que rodam com o cluster desligado. As ondas 0-2 não tocam infra.
-.PHONY: help setup ci ci-check ci-full test test-pg test-all test-integration lint lint-sh lint-yaml lint-helm \
+.PHONY: help setup ci ci-check ci-full test test-pg test-all test-integration e2e lint lint-sh lint-yaml lint-helm \
 	ingest-demo migrate migrate-down migrate-up-down pg-up pg-down \
 	cluster cluster-verify cluster-down secrets chat-demo chat-role \
 	restore-drill restore-drill-check export-parquet frescor bundle bundle-check verify clean
@@ -52,6 +52,16 @@ $(VENV_PY):
 
 test: setup
 	$(VENV_PY) -m pytest -q
+
+# Critério de pronto da Onda 5.5: o fluxo de conversa no NAVEGADOR.
+# `pytest.importorskip` pula o e2e se o Playwright não estiver instalado;
+# aqui ele é instalado de propósito — é o alvo que precisa falhar em vermelho
+# quando o chat quebrar, não um skip silencioso.
+e2e: setup
+	$(VENV)/bin/pip install --quiet playwright
+	# Idempotente: com o Chromium já baixado, só confere e sai.
+	$(VENV)/bin/playwright install chromium
+	$(VENV_PY) -m pytest tests/e2e -q
 
 # PostgreSQL efêmero. Porta 55432 para não colidir com nada de outro projeto.
 # --rm garante que um container esquecido não fique ocupando espaço.

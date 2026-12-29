@@ -24,10 +24,12 @@ arquitetura, decisões e plano de atividades — vive no repositório de conceit
 
 ## Versão
 
-**v1.0.0** — fim da fase 1 (v0.1-beta). A partir daqui o projeto adota
-**Semantic Versioning**: `MAJOR.MINOR.PATCH`, com tag git por release e changelog
-em `docs/CHANGELOG.md`. O processo de release (bump, build do bundle, publicação
-das imagens próprias no GHCR) está em [`docs/release.md`](docs/release.md).
+**v1.1.0** (2026-12-28) — Ondas 6 e 7 fechadas no cluster real (`zoio`): restore
+drill provado, bundle de 8,5 G com `verify` 12/12 e o `raw/` em disco externo.
+Antes, **v1.0.0** (2026-11-26) encerrou a fase 1 e adotou **Semantic Versioning**:
+`MAJOR.MINOR.PATCH`, com tag git por release e changelog em
+[`docs/CHANGELOG.md`](docs/CHANGELOG.md). O processo de release (bump, build do
+bundle, publicação das imagens próprias no GHCR) está em [`docs/release.md`](docs/release.md).
 
 ## Estado
 
@@ -36,16 +38,23 @@ o objeto vai para o Garage e a linha aparece no catálogo, idempotente por
 `sha256` — em instalação **offline homologada** (VM sem rede) e disponível
 **online**.
 
+No cluster atual o acervo está em **32.998 objetos · 11,4 GB · 8 origens**,
+ingeridos por três portas: upload HTTP, varredura de `drop/` e o caminho da web
+(`ingest-internet.sh` → Markdown, ADR-019).
+
 | onda | estado | prova |
 |---|---|---|
 | 0 — estrutura e CI | ✅ | `make ci` verde sem cluster |
 | 1 — `lakecore` puro | ✅ | `make ingest-demo`: 4 entradas → 2 objetos |
 | 2 — schema do catálogo | ✅ | 59 testes em PostgreSQL real; migração reversível |
 | 3 — cluster mínimo | ✅ | PUT/GET de 5 MiB com `sha256` conferindo; blocos em disco |
-| 4 — ingestão ponta a ponta | ✅ | `POST /uploads` → 201; 2ª vez → `duplicate:true`; 1 linha |
-| 5 — conversar com os dados | 🟢 5.1/5.2/5.3/5.6 | executor read-only, export Parquet, chat via MCP, frescor |
+| 4 — ingestão ponta a ponta | ✅ | 32.998 objetos no catálogo; `POST /uploads` → 201, 2ª vez → `duplicate:true` |
+| 5 — conversar com os dados | ✅ 5.1–5.5 | executor read-only (4 defesas), export Parquet, chat via MCP, e2e Playwright (`make e2e`) |
 | 6 — backup e restore | ✅ | `make restore-drill`: dump do Garage → catálogo idêntico |
 | 7 — bundle offline | ✅ | `install.sh && verify.sh` (12/12) numa VM Ubuntu 24.04 SEM rede (2026-11-25) |
+
+Painel único em `/` — estado do acervo, tabelas por origem/tipo/dia, acervo
+paginado e chat (pergunta → SQL read-only visível na resposta).
 
 O plano completo, com o bloco de conclusão de cada onda, está em
 [`docs/plano-atividades.md`](docs/plano-atividades.md).
@@ -74,9 +83,8 @@ sudo bash verify.sh                  # 12 verificações que exercitam o caminho
 ```
 
 > **Homologado (offline):** `install.sh && verify.sh` verdes (12/12) numa VM
-> Ubuntu 24.04 **sem internet** em 2026-11-25. O caminho **online** ainda não foi
-> homologado numa máquina limpa com rede — é o primeiro item do release v1.0.0
-> (ver `docs/release.md`).
+> Ubuntu 24.04 **sem internet** em 2026-11-25. O caminho **online** é o mesmo
+> `install.sh` sem a etapa do bundle (ver `docs/release.md`).
 
 O `install.sh` agora **roda a migração do catálogo** (`scripts/migrar-catalogo.sh`)
 como passo próprio — corrige o P1 da Onda 7, em que em instalação limpa as

@@ -916,10 +916,11 @@ divergir. Verificado: HTTP 200 em `127.0.0.1:9120`.
   recria; não há supervisão automática.
 - **Sobreviver a restart do pod não foi testado** para a role `lakecore_chat`
   (ela vive no PVC do Postgres).
-- **5.2 (Parquet) não foi feita** e continua fazendo sentido: o chat hoje
-  consulta o OLTP direto. Com acervo grande isso deixa de servir.
-- **5.4/5.5:** a UI oficial já atende "conversar com os dados". O painel
-  secundário dedicado e o Playwright continuam pendentes.
+- **5.2 (Parquet) concluída (2026-12-28):** o chat ainda consulta o OLTP
+  direto (instantâneo no acervo atual); com acervo grande o Parquet passa a
+  valer a pena — é o desenho pronto em `src/lakecore/export/`.
+- **5.4/5.5 concluídas (2026-12-28):** UI de chat no painel (`painel.py`/`painel.html`)
+  e e2e Playwright (`tests/e2e/`, `make e2e` + job no CI). **ONDA 5 FECHADA.**
 
 ### ✅ 5.2 CONCLUÍDA — 2026-11-18 — export Parquet do catálogo
 
@@ -1258,7 +1259,8 @@ sudo bash install.sh --engine standard && sudo bash verify.sh   # 12/12 numa má
 - bundle.sh: export de imagens corrigido (um tar por imagem via skopeo amd64)
 - imagens do storage (`hostpath-provisioner`), `lakecore-backup` e `bootstrap-s3.sh`
   incluídas no bundle
-- **PENDENTE:** adicionar migração do catálogo (Alembic) como passo do install.sh
+- **PENDENTE (resolvido):** a migração do catálogo (Alembic) virou o passo 8/8
+  do `install.sh` (`scripts/migrar-catalogo.sh`) — P1 da Onda 7 fechado.
 
 **O `verify.sh` pegou um defeito real na primeira execução** — o que prova que
 ele testa de verdade:
@@ -1371,9 +1373,8 @@ Registrado para não contaminar o escopo. Nenhum destes entra antes da Onda 7:
 | 7 | Runtime de LLM: local (vLLM) ou remoto? | — | ✅ **respondida 2026-11-18: OpenRouter.** VRAM liberada (`vllm-study` removido). vLLM continua o caminho para o bundle offline da Onda 7 |
 | 8 | A tela (Hermes) é dona do host? | — | ✅ **respondida: não.** Cliente via MCP, ferramentas de host desabilitadas |
 
-**As quatro primeiras estão fechadas.** As duas novas são consequência direta da
-resposta de produto e são menores: nenhuma delas muda arquitetura, só a
-implementação do chat.
+**As oito estão respondidas** (a nº 6 confirmada na prática com o modo
+sem-LLM primário; a nº 7 com OpenRouter e vLLM reservado para o bundle offline).
 
 Nota sobre a nº 6 — é decisão de produto, não técnica: um lake que só funciona
 com GPU disponível contradiz "infraestrutura mínima". A minha recomendação é que

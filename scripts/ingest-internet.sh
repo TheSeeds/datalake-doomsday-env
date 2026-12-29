@@ -42,10 +42,17 @@ chmod 777 "$DEST" "$DROP_DIR/$ORIGEM" "$DROP_DIR/$ORIGEM/$FONTE" 2>/dev/null || 
 
 # --- 1. Busca o artigo na pt.wikipedia (API parse, HTML limpo) ---
 echo "=== [1/4] Fonte: pt.wikipedia.org/wiki/$FONTE → $DEST ==="
-HTML="$DEST/.fonte.html"
-if ! curl -fsSL -m 60 \
-    "https://pt.wikipedia.org/w/api.php?action=parse&page=${FONTE}&prop=text|displaytitle&format=json&formatversion=2" \
-    -o "$DEST/.fonte.json"; then
+JSON="$DEST/.fonte.json"
+# `--data-urlencode` na query string: título com acento/êncara (ex.:
+# "Inteligência_empresarial") sem encode derruba a API com 400.
+if ! curl -fsSL -m 60 -G \
+    "https://pt.wikipedia.org/w/api.php" \
+    --data-urlencode "action=parse" \
+    --data-urlencode "page=$FONTE" \
+    --data-urlencode "prop=text|displaytitle" \
+    --data-urlencode "format=json" \
+    --data-urlencode "formatversion=2" \
+    -o "$JSON"; then
   echo "ERRO: falhou o download de $FONTE (artigo existe? acentos precisam de URL-encode)" >&2
   rmdir -p "$DEST" 2>/dev/null || true
   exit 1
@@ -53,7 +60,7 @@ fi
 
 # --- 2. HTML → Markdown (o coração do ADR-019) ---
 echo "=== [2/4] HTML → Markdown (markdownify) ==="
-"$PY" - "$DEST/.fonte.json" "$DEST" <<'PYEOF'
+"$PY" - "$JSON" "$DEST" <<'PYEOF'
 import json, re, sys, pathlib
 from markdownify import markdownify as md
 

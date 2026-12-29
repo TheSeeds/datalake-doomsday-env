@@ -21,17 +21,29 @@ import logging
 import os
 import shutil
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from lakecore.adapters.s3_store import from_env
 from lakecore.db.catalog import SqlCatalog
-from lakecore.fakes import FixedClock
 from lakecore.ingestion import ingest
 from lakecore.models import IngestRequest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 log = logging.getLogger("lakecore.drop")
+
+
+class RelogioReal:
+    """Relógio de produção.
+
+    `FixedClock` é de teste — no `drop_scan` real ele gravou `coletado_em` fixo
+    em 2026-11-18 para TODOS os objetos, e o segmento de data dos `key` seguiu
+    junto. A consulta "o que foi ingerido hoje?" respondia 0 por isso.
+    """
+
+    def now(self) -> datetime:
+        return datetime.now(tz=UTC)
 
 DROP_DIR = Path(os.environ.get("DROP_DIR", "/var/lib/datalake/drop"))
 ARQUIVAR = os.environ.get("DROP_ARQUIVAR", "true").lower() == "true"
@@ -83,7 +95,7 @@ def main() -> int:
     engine = create_engine(os.environ["LAKECORE_DATABASE_URL"], future=True)
     catalog = SqlCatalog(sessionmaker(bind=engine, expire_on_commit=False))
     store = from_env(dict(os.environ))
-    relogio = FixedClock()
+    relogio = RelogioReal()
 
     aceitos = duplicados = falhas = 0
 

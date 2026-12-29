@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 import boto3
+from sqlalchemy import create_engine
 from botocore.exceptions import ClientError
 
 log = logging.getLogger("lakecore.espelho")
@@ -143,6 +144,20 @@ def principal() -> int:
     )
     for d in divergencias[:10]:
         log.warning("divergência: %s", d)
+
+    url = os.environ.get("LAKECORE_DATABASE_URL")
+    if url:
+        try:
+            from lakecore.saude import registrar
+            registrar(
+                create_engine(url, future=True),
+                "espelho",
+                sucesso=falhas == 0,
+                detalhe=f"{len(objetos)} objetos · {copiados} copiados · {falhas} falhas",
+            )
+        except Exception as exc:  # noqa: BLE001 — saúde não derruba o espelho
+            log.warning("não registrei sinal espelho: %s", exc)
+
     return 1 if falhas else 0
 
 

@@ -91,6 +91,13 @@ def stats(request: Request) -> dict[str, Any]:
             "select origem, total, aceitos, duplicados, falhas, iniciado_em "
             "from uploads order by iniciado_em desc limit 8"
         ),
+        # Auditoria de integridade (Onda 8): os 3 sinais moram na tabela
+        # `saude` — a MESMA fonte do /frescor. Sem tabela de painel paralela.
+        "saude": (
+            "select sinal, ultimo_sucesso, ultima_falha, total_ok, total_falha, detalhe "
+            "from saude where sinal in ('backup','ingestao','reconciliador','scrub','espelho') "
+            "order by sinal"
+        ),
     }
 
     saida: dict[str, Any] = {}

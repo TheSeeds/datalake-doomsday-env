@@ -40,6 +40,8 @@ from dataclasses import dataclass, field
 import boto3
 from sqlalchemy import create_engine, text
 
+from lakecore.saude import registrar
+
 log = logging.getLogger("lakecore.reconciliar")
 
 _BLOCO = 1 << 20
@@ -145,6 +147,20 @@ def main() -> int:
     saida = relatorio.resumo()
     print(saida)
     log.info("fim da varredura")
+
+    try:
+        registrar(
+            engine,
+            "reconciliador",
+            sucesso=relatorio.consistente,
+            detalhe=(
+                f"{relatorio.objetos_no_bucket} objetos vs {relatorio.linhas_no_catalogo} linhas"
+                + (f" · {len(relatorio.orfaos)} órfãos" if relatorio.orfaos else "")
+                + (f" · {len(relatorio.fantasmas)} fantasmas" if relatorio.fantasmas else "")
+            ),
+        )
+    except Exception as exc:  # noqa: BLE001 — saúde não derruba a auditoria
+        log.warning("não registrei sinal reconciliador: %s", exc)
 
     if relatorio.consistente:
         return 0

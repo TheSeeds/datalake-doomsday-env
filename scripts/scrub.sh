@@ -20,14 +20,14 @@ set -euo pipefail
 
 KUBECTL="${KUBECTL:-microk8s kubectl}"
 NS="lake-data"
-IMAGEM="localhost:32000/lakecore-ingest:1.1.3"
+IMAGEM="localhost:32000/lakecore-ingest:1.1.4"
 
 cd "$(dirname "$0")/.."
 
 # Env comum ao Job e ao CronJob (credencial de LEITURA; Postgres não é usado
 # pelo scrub — ele compara contra a CHAVE, não contra o catálogo).
 env_pod() {
-  cat <<PODEOF
+  cat <<'PODEOF'
           env:
             - name: S3_ENDPOINT
               value: "http://garage:3900"
@@ -47,6 +47,23 @@ env_pod() {
                   key: S3_SECRET_KEY
             - name: SCRUB_DIR
               value: "/scrub"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: lakecore-db-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lakecore-db-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: lakecore-db-secret
+                  key: POSTGRES_DB
+            - name: LAKECORE_DATABASE_URL
+              value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgresql:5432/$(POSTGRES_DB)"
 PODEOF
 }
 
@@ -152,6 +169,23 @@ spec:
                       key: S3_SECRET_KEY
                 - name: SCRUB_DIR
                   value: "/scrub"
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: lakecore-db-secret
+                      key: POSTGRES_USER
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: lakecore-db-secret
+                      key: POSTGRES_PASSWORD
+                - name: POSTGRES_DB
+                  valueFrom:
+                    secretKeyRef:
+                      name: lakecore-db-secret
+                      key: POSTGRES_DB
+                - name: LAKECORE_DATABASE_URL
+                  value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgresql:5432/$(POSTGRES_DB)"
               resources:
                 requests: {cpu: 100m, memory: 256Mi}
                 limits: {memory: 512Mi}

@@ -36,6 +36,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
+from sqlalchemy import create_engine
 
 log = logging.getLogger("lakecore.scrub")
 
@@ -136,6 +137,23 @@ def main() -> int:
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(relatorio, indent=2, ensure_ascii=False), encoding="utf-8")
     log.info("resumo: verificados=%d suspeitos=%d → %s", verificados, suspeitos, destino)
+
+    # Sinal no catálogo (mesma fonte do /frescor e do painel): o painel mostra
+    # o estado da auditoria sem ler kubectl. Silencioso se o Postgres falhar —
+    # o relatório em disco já é a fonte primária.
+    url = os.environ.get("LAKECORE_DATABASE_URL")
+    if url:
+        try:
+            from lakecore.saude import registrar
+            registrar(
+                create_engine(url, future=True),
+                "scrub",
+                sucesso=suspeitos == 0,
+                detalhe=f"{verificados}/{len(amostra)} verificados, {suspeitos} suspeitos",
+            )
+        except Exception as exc:  # noqa: BLE001 — saúde não derruba o scrub
+            log.warning("não registrei sinal scrub: %s", exc)
+
     return 1 if suspeitos else 0
 
 

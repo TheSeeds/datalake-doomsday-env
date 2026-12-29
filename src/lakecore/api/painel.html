@@ -186,6 +186,19 @@
         </table></div>
       </div>
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <span class="tagline">integridade</span>
+      <h3>Auditoria do acervo (Onda 8)</h3>
+      <p class="sec-sub" style="margin-bottom:10px">O dado foi conferido? Bit rot, órfão, fantasma e
+      cópia externa — os mesmos sinais que alimentam <code>/frescor</code>. Scrub amostral:
+      acervo inteiro em 20 dias. <strong>Nada é apagado automaticamente</strong> — divergência é
+      reportada, correção é decisão humana.</p>
+      <div class="tw"><table id="t-saude">
+        <thead><tr><th>Sinal</th><th>Estado</th><th>Último sucesso</th><th>OK/falhas</th><th>Detalhe</th></tr></thead>
+        <tbody><tr><td colspan="5" class="vazio-tabela">carregando…</td></tr></tbody>
+      </table></div>
+    </div>
   </div>
 </section>
 
@@ -323,6 +336,23 @@
         `<tr><td><code>${esc(r[0])}</code></td><td class="num">${fmtNum(r[1])}</td><td class="num">${fmtNum(r[2])}</td>` +
         `<td class="num">${fmtNum(r[3])}</td><td class="num">${fmtNum(r[4])}</td><td>${esc(String(r[5]||"").replace("T"," ").slice(0,19))}</td></tr>`
       ).join("") || `<tr><td colspan="6" class="vazio-tabela">nenhum lote ainda</td></tr>`;
+
+      // integridade (tabela saude — reconciliador, scrub, espelho, backup, ingestão)
+      const NOMES = {reconciliador:"Reconciliador (órfão/fantasma)", scrub:"Scrub de integridade",
+                     espelho:"Espelho externo (cópia)", backup:"Backup do catálogo", ingestao:"Ingestão (drop)"};
+      $("#t-saude tbody").innerHTML = (s.saude||[]).map(r => {
+        const [sinal, ultOk, ultFalha, okN, falhaN, detalhe] = r;
+        // a mesma regra do /frescor: sinal que nunca registrou = desconhecido = problema
+        let estado, cls;
+        if (ultOk && (!ultFalha || new Date(ultOk) > new Date(ultFalha))) { estado = "ok"; cls = "b-ok"; }
+        else if (ultFalha) { estado = "falhou"; cls = "b-err"; }
+        else { estado = "desconhecido"; cls = "b-warn"; }
+        const quando = String(ultOk||ultFalha||"").replace("T"," ").slice(0,19);
+        const badge = `<span class="b ${cls}">${estado}</span>`;
+        return `<tr><td><strong>${esc(NOMES[sinal]||sinal)}</strong></td><td>${badge}</td>` +
+               `<td>${esc(quando)}</td><td class="num">${fmtNum(okN)}/${fmtNum(falhaN)}</td>` +
+               `<td class="detalhe">${esc(String(detalhe||""))}</td></tr>`;
+      }).join("") || `<tr><td colspan="5" class="vazio-tabela">nenhum sinal ainda</td></tr>`;
 
       // popular filtros (se ainda vazios)
       preencherFiltro("#f-origem", (s.por_origem||[]).map(r=>r[0]));

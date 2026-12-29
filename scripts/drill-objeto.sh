@@ -21,7 +21,7 @@ set -euo pipefail
 KUBECTL="${KUBECTL:-microk8s kubectl}"
 NS="lake-data"
 JOB="drill-objeto"
-IMAGEM="${IMAGEM:-localhost:32000/lakecore-ingest:1.1.3}"
+IMAGEM="${IMAGEM:-localhost:32000/lakecore-ingest:1.1.4}"
 ESPELHO_HOSTPATH="${ESPELHO_HOSTPATH:-/run/media/cflb/drop/lake-espelho-raw}"
 
 cd "$(dirname "$0")/.."

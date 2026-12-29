@@ -16,8 +16,7 @@ set -euo pipefail
 KUBECTL="${KUBECTL:-microk8s kubectl}"
 NS="lake-data"
 JOB="espelho-raw"
-HOSTPATH="${ESPELHO_HOSTPATH:-/run/media/cflb/drop/lake-espelho-raw}"
-IMAGEM="${IMAGEM:-localhost:32000/lakecore-ingest:1.1.3}"
+IMAGEM="${IMAGEM:-localhost:32000/lakecore-ingest:1.1.4}"
 
 cd "$(dirname "$0")/.."
 
@@ -41,12 +40,12 @@ ${KUBECTL} -n "${NS}" delete job "${JOB}" --ignore-not-found
 # O disco é exFAT montado pelo udisks (owner uid 1000): o Job roda como 1000,
 # não como o 10001 do ingest — exFAT não distingue usuário, o dono do mount é
 # quem escreve.
-${KUBECTL} -n "${NS}" apply -f - <<JOBEOF
+${KUBECTL} apply -n "${NS}" -f - <<'JOBEOF'
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: ${JOB}
-  namespace: ${NS}
+  name: espelho-raw
+  namespace: lake-data
   labels:
     app.kubernetes.io/name: espelho-raw
 spec:
@@ -65,7 +64,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: espelho
-          image: ${IMAGEM}
+          image: localhost:32000/lakecore-ingest:1.1.4
           imagePullPolicy: IfNotPresent
           command: ["python", "/scripts/espelho_raw.py"]
           env:
@@ -77,6 +76,23 @@ spec:
               value: "raw"
             - name: ESPELHO_DIR
               value: "/espelho"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: lakecore-db-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lakecore-db-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: lakecore-db-secret
+                  key: POSTGRES_DB
+            - name: LAKECORE_DATABASE_URL
+              value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgresql:5432/$(POSTGRES_DB)"
             - name: S3_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
@@ -112,7 +128,7 @@ spec:
             sizeLimit: 64Mi
         - name: espelho
           hostPath:
-            path: ${HOSTPATH}
+            path: /run/media/cflb/drop/lake-espelho-raw
             type: Directory
 JOBEOF
 

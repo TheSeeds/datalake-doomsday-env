@@ -168,6 +168,11 @@ spec:
 JOBEOF
 
 echo "Job reconciliar lançado…"
-${KUBECTL} -n "${NS}" wait "job/${JOB}" --for=condition=complete --timeout=600s 2>&1 | tail -1
+# Polling (kubectl wait falha silenciosa no microk8s 1.31 — medido 29/12).
+for _ in $(seq 1 60); do
+  fase="$(${KUBECTL} -n "${NS}" get job "${JOB}" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' 2>/dev/null || true)"
+  [ "${fase}" = "True" ] && break
+  sleep 5
+done
 POD="$(${KUBECTL} -n "${NS}" get pods -l job-name="reconciliar" -o jsonpath='{.items[0].metadata.name}')"
 ${KUBECTL} -n "${NS}" logs "${POD}"

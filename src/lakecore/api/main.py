@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import os
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -43,12 +44,35 @@ log = logging.getLogger(__name__)
 #: grandeza suficiente para documento/log/foto. Arquivo maior vai por `drop/`.
 TAMANHO_MAXIMO_UPLOAD = 64 * 1024 * 1024
 
-app = FastAPI(title="lakecore ingest-api", version="0.1.0")
+_state: dict[str, object] = {}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Subida e descida da API — o caminho não-deprecado do FastAPI.
+
+    Antes eram os dois `@app.on_event`: deprecados desde o FastAPI 0.93 e
+    sinalizados como DeprecationWarning (a suíte trata warning como erro, daí
+    o `ignore` que existia no pytest.ini). Migrar não muda comportamento:
+    `_montar()` roda antes de aceitar requisição, o dispose roda no fechamento.
+    """
+    _montar()
+    try:
+        yield
+    finally:
+        engine = _state.get("engine")
+        if engine is not None:
+            engine.dispose()  # type: ignore[attr-defined]
+        if hasattr(app.state, "engine"):
+            del app.state.engine
+
+
+app = FastAPI(
+    title="lakecore ingest-api", version="0.1.0", lifespan=lifespan
+)
 
 #: Endpoints do painel (stats, objects, chat) e da página do dashboard.
 app.include_router(painel_router)
-
-_state: dict[str, object] = {}
 
 
 class UploadResponse(BaseModel):
@@ -84,20 +108,6 @@ def _montar() -> None:
     _state["store"] = from_env(dict(os.environ))
     _state["clock"] = ClockSistema()
     log.info("ingest-api pronta", extra=config_extra(dict(os.environ)))
-
-
-@app.on_event("startup")
-def startup() -> None:
-    _montar()
-
-
-@app.on_event("shutdown")
-def shutdown() -> None:
-    engine = _state.get("engine")
-    if engine is not None:
-        engine.dispose()  # type: ignore[attr-defined]
-    if hasattr(app.state, "engine"):
-        del app.state.engine
 
 
 @app.get("/health")

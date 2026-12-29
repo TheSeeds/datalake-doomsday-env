@@ -18,7 +18,6 @@ set -euo pipefail
 KUBECTL="${KUBECTL:-microk8s kubectl}"
 NS="lake-data"
 JOB="reconciliar"
-IMAGEM="localhost:32000/lakecore-ingest:1.1.4"
 
 cd "$(dirname "$0")/.."
 

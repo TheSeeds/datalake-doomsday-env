@@ -56,4 +56,16 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       key: POSTGRES_DB
 - name: LAKECORE_DATABASE_URL
   value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgresql:5432/$(POSTGRES_DB)"
+{{- /* Chat do painel (Onda 5). Só entra se o Secret existir: a chave vive fora
+       do chart (NUNCA em values/git) e sem ela o /chat responde 503 com a
+       causa clara — o resto do lake não depende disso. */ -}}
+{{- if .Values.chat.openrouterSecret }}
+- name: OPENROUTER_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.chat.openrouterSecret }}
+      key: {{ .Values.chat.openrouterKey | default "OPENROUTER_API_KEY" }}
+- name: OPENROUTER_MODEL
+  value: {{ .Values.chat.model | quote }}
+{{- end }}
 {{- end -}}

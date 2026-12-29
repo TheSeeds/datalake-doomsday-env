@@ -38,3 +38,11 @@ s3:
 
 db:
   existingSecret: lakecore-db-secret
+
+#: Chat do painel (Onda 5). `openrouterSecret` vazio = sem chat (503 legível).
+#: A chave NUNCA entra aqui: criar o Secret fora e apontar pelo nome.
+chat:
+  openrouterSecret: ""
+  openrouterKey: OPENROUTER_API_KEY
+  #: Apenas modelos gratuitos do OpenRouter (`:free`) — regra do projeto.
+  model: nvidia/nemotron-3.5-lightning:free

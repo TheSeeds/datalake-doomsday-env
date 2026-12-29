@@ -38,9 +38,15 @@ o objeto vai para o Garage e a linha aparece no catálogo, idempotente por
 `sha256` — em instalação **offline homologada** (VM sem rede) e disponível
 **online**.
 
-No cluster atual o acervo está em **32.998 objetos · 11,4 GB · 8 origens**,
+No cluster atual o acervo está em **33.000 objetos · 11,4 GB · 9 origens**,
 ingeridos por três portas: upload HTTP, varredura de `drop/` e o caminho da web
 (`ingest-internet.sh` → Markdown, ADR-019).
+
+O painel está **público em [`lake.iamcflb.cc`](https://lake.iamcflb.cc/)**,
+atrás de basic-auth no Ingress (mesmo padrão do `cr.iamcflb.cc`) — ver
+`make lake` / `make lake-auth` no repo `infra`. O chat responde em português
+com o SQL executado visível (modelo `deepseek/deepseek-v4.1-flash-1214`,
+autorizado; a chave do OpenRouter vive só no Secret do cluster, nunca no browser).
 
 | onda | estado | prova |
 |---|---|---|
@@ -48,13 +54,14 @@ ingeridos por três portas: upload HTTP, varredura de `drop/` e o caminho da web
 | 1 — `lakecore` puro | ✅ | `make ingest-demo`: 4 entradas → 2 objetos |
 | 2 — schema do catálogo | ✅ | 59 testes em PostgreSQL real; migração reversível |
 | 3 — cluster mínimo | ✅ | PUT/GET de 5 MiB com `sha256` conferindo; blocos em disco |
-| 4 — ingestão ponta a ponta | ✅ | 32.998 objetos no catálogo; `POST /uploads` → 201, 2ª vez → `duplicate:true` |
+| 4 — ingestão ponta a ponta | ✅ | 33.000 objetos no catálogo; `POST /uploads` → 201, 2ª vez → `duplicate:true` |
 | 5 — conversar com os dados | ✅ 5.1–5.5 | executor read-only (4 defesas), export Parquet, chat via MCP, e2e Playwright (`make e2e`) |
 | 6 — backup e restore | ✅ | `make restore-drill`: dump do Garage → catálogo idêntico |
 | 7 — bundle offline | ✅ | `install.sh && verify.sh` (12/12) numa VM Ubuntu 24.04 SEM rede (2026-11-25) |
 
 Painel único em `/` — estado do acervo, tabelas por origem/tipo/dia, acervo
-paginado e chat (pergunta → SQL read-only visível na resposta).
+paginado e chat (pergunta → SQL read-only visível na resposta), publicado em
+**[`lake.iamcflb.cc`](https://lake.iamcflb.cc/)** com basic-auth.
 
 O plano completo, com o bloco de conclusão de cada onda, está em
 [`docs/plano-atividades.md`](docs/plano-atividades.md).

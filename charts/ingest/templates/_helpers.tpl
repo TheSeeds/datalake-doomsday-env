@@ -68,4 +68,16 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: OPENROUTER_MODEL
   value: {{ .Values.chat.model | quote }}
 {{- end }}
+{{- /* URL READ-ONLY do executor de SQL (defesa 4 do chat). A API usa
+       LAKECORE_DATABASE_URL com credencial de ESCRITA (precisa gravar em
+       objects); o executor do chat usa ESTA com a role lakecore_chat, que só
+       tem SELECT — mesmo que allowlist + statement único falhem juntos, o
+       PostgreSQL recusa a escrita. Script: criar-role-readonly.sh. */ -}}
+{{- if .Values.db.chatSecret }}
+- name: LAKECORE_CHAT_DATABASE_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.db.chatSecret }}
+      key: LAKECORE_DATABASE_URL
+{{- end }}
 {{- end -}}

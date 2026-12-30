@@ -38,6 +38,10 @@ s3:
 
 db:
   existingSecret: lakecore-db-secret
+  #: Secret da role read-only do chat (lakecore_chat) — defesa 4 do executor
+  #: de SQL. Vazio = o executor usa a URL de escrita (sem a 4ª defesa).
+  #: Criar com scripts/criar-role-readonly.sh --apply.
+  chatSecret: ""
 
 #: Chat do painel (Onda 5). `openrouterSecret` vazio = sem chat (503 legível).
 #: A chave NUNCA entra aqui: criar o Secret fora e apontar pelo nome.

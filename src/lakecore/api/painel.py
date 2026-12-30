@@ -237,6 +237,10 @@ def chat(req: ChatMensagem, request: Request) -> dict[str, Any]:
 
     engine = _engine_do(request)
     schema = _esquema(engine)
+    # Defesa 4: o SQL do chat roda na engine read-only (role lakecore_chat)
+    # quando LAKECORE_CHAT_DATABASE_URL está configurada. As defesas 1-3 do
+    # executor valem em qualquer uma das duas.
+    engine_chat = getattr(request.app.state, "engine_chat", engine)
     historico = [
         {"role": m.get("role", "user"), "content": m.get("content", "")}
         for m in req.historico[-6:]  # últimas 6 mensagens: contexto suficiente
@@ -260,7 +264,7 @@ def chat(req: ChatMensagem, request: Request) -> dict[str, Any]:
         return {"resposta": primeiro, "sql": None, "resultado": None}
 
     # ---- passo 2: executor read-only (as 4 defesas valem aqui)
-    resultado, erro = _rodar_sql(engine, sql)
+    resultado, erro = _rodar_sql(engine_chat, sql)
     if erro:
         # 1 tentativa de correção com o erro real do banco na mão
         correcao = [
@@ -275,7 +279,7 @@ def chat(req: ChatMensagem, request: Request) -> dict[str, Any]:
         segundo = _openrouter(chave, correcao)
         sql2 = _extrair_sql(segundo)
         if sql2:
-            resultado, erro = _rodar_sql(engine, sql2)
+            resultado, erro = _rodar_sql(engine_chat, sql2)
             if resultado is not None:
                 sql = sql2
         if erro:

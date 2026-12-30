@@ -104,6 +104,14 @@ def _montar() -> None:
     _state["engine"] = engine
     # exposto também em app.state para o módulo do painel (stats/objects/chat)
     app.state.engine = engine
+    # Executor do chat usa URL separada (role read-only lakecore_chat) quando
+    # LAKECORE_CHAT_DATABASE_URL existe — defesa 4 do SQL (Onda 5.3). Sem ela,
+    # cai na de escrita (defesas 1-3 continuam valendo; a 4 fica documentada
+    # como ausente, não como existente).
+    url_chat = os.environ.get("LAKECORE_CHAT_DATABASE_URL")
+    app.state.engine_chat = (
+        create_engine(url_chat, future=True, pool_pre_ping=True) if url_chat else engine
+    )
     _state["catalog"] = SqlCatalog(sessionmaker(bind=engine, expire_on_commit=False))
     _state["store"] = from_env(dict(os.environ))
     _state["clock"] = ClockSistema()
